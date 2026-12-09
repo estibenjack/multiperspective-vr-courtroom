@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Courtroom.Api/Courtroom.Api.csproj" />
+  <Project Path="Courtroom.Core.Tests/Courtroom.Core.Tests.csproj" />
+  <Project Path="Courtroom.Core/Courtroom.Core.csproj" />
+</Solution>

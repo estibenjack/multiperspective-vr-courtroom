@@ -31,3 +31,5 @@ Thumbs.db
 
 # Keep backend project files
 !Backend/**/*.csproj
+!Backend/*.sln
+!Backend/*.slnx
