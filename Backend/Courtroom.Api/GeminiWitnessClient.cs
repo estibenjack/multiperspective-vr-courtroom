@@ -1,5 +1,8 @@
 using System.Text.Json;
 
+// SPIKE: throwaway client to test if gemini's structured output is reliable enough to build on.
+// sends one question, reports what came back.
+// judging the reply (parse, schema, retries) is deliberately left to the caller.
 public class GeminiWitnessClient
 {
     // readonly = fields can only be assigned here or in constructor
@@ -27,7 +30,7 @@ public class GeminiWitnessClient
         {
             systemInstruction = new
             {
-                parts = new[] { new { text = witnessPrompt }}
+                parts = new[] { new { text = witnessPrompt } }
             },
             contents = new[]
             {
@@ -37,24 +40,26 @@ public class GeminiWitnessClient
             {
                 temperature = 0.7,
                 responseMimeType = "application/json",
+                // responseSchema determines the shape of the reply
                 responseSchema = new
                 {
                     type = "OBJECT",
                     properties = new
                     {
-                        speech = new {type="STRING"},
+                        speech = new { type = "STRING" },
                         intent = new
                         {
                             type = "STRING",
-                            @enum = new[] {"answer", "deflect", "refuse", "clarify"}
+                            @enum = new[] { "answer", "deflect", "refuse", "clarify" }
                         },
+                        // facts_used is a trace for testing (only speech will be made public)
                         facts_used = new
                         {
                             type = "ARRAY",
-                            items = new {type="STRING"}
+                            items = new { type = "STRING" }
                         }
                     },
-                    required = new[] {"speech", "intent", "facts_used"}
+                    required = new[] { "speech", "intent", "facts_used" }
                 }
             }
         };
@@ -71,6 +76,7 @@ public class GeminiWitnessClient
         return request;
     }
 
+    // returns null if nothing usable found
     private static string? ExtractText(JsonElement root)
     {
         if (!root.TryGetProperty("candidates", out var candidates)
@@ -106,13 +112,14 @@ public class GeminiWitnessClient
 
         // if texts is empty -> return null
         // otherwise return the texts joined together
-        if (texts.Count==0)
+        if (texts.Count == 0)
         {
             return null;
         }
-        return String.Join('\n',texts);
+        return String.Join('\n', texts);
     }
 
+    // returns null if nothing usable found
     private static string? ExtractFinishReason(JsonElement root)
     {
         if (!root.TryGetProperty("candidates", out var candidates)
@@ -129,7 +136,7 @@ public class GeminiWitnessClient
     public async Task<string> GetAnswerAsync(
         string question,
         CancellationToken cancellationToken = default)
-    {        
+    {
         var body = BuildBody(question);
 
         using var request = BuildRequest(body);
@@ -137,7 +144,7 @@ public class GeminiWitnessClient
         using var response = await httpClient.SendAsync(
             request,
             cancellationToken);
-        
+
         // var errorBody = await response.Content.ReadAsStringAsync(cancellationToken);
         // Console.WriteLine($"{(int)response.StatusCode}: {errorBody}");
 
@@ -145,7 +152,7 @@ public class GeminiWitnessClient
         // program.cs handles this and returns a controlled error response
         response.EnsureSuccessStatusCode();
         var json = await response.Content.ReadAsStringAsync(cancellationToken);
-        
+
         // Console.WriteLine(json);
 
         using var document = JsonDocument.Parse(json);
@@ -160,6 +167,8 @@ public class GeminiWitnessClient
         return text;
     }
 
+    // returns what happened instead of throwing on a bad HTTP status
+    // network failures can still throw, so the harness has to catch them
     public async Task<RawResult> GetRawStructuredAsync(string question, CancellationToken cancellationToken = default)
     {
         var body = BuildBody(question);

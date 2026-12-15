@@ -20,7 +20,7 @@ app.MapPost("/api/witness", async (
     {
         return Results.BadRequest(new
         {
-            error="Please provide a question."
+            error = "Please provide a question."
         });
     }
 
@@ -33,7 +33,7 @@ app.MapPost("/api/witness", async (
             cancellationToken);
 
         // ASP.NET Core converts this anonymous object into JSON
-        return Results.Ok(new {answer});
+        return Results.Ok(new { answer });
     }
     catch (HttpRequestException ex)
     {
@@ -41,7 +41,7 @@ app.MapPost("/api/witness", async (
         app.Logger.LogWarning("Gemini request failed with HTTP status {StatusCode}.", ex.StatusCode);
         // 502: api couldn't get a successful upstream response
         return Results.Json(
-            new 
+            new
             {
                 error = "The AI service request failed. Check the backend logs."
             },
