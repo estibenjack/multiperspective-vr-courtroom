@@ -33,3 +33,6 @@ Thumbs.db
 !Backend/**/*.csproj
 !Backend/*.sln
 !Backend/*.slnx
+
+# Local experimental evidence and raw API logs
+/evidence/
